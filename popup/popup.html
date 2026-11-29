@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <title>annoying-ads</title>
   <style>
-    body { width: 280px; margin: 0; padding: 14px 16px; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    body { width: 300px; margin: 0; padding: 14px 16px; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
       background: #1a1a1a; color: #f5f5f5; }
     h1 { font-size: 16px; margin: 0 0 2px; color: #f5d76e; }
     p.sub { margin: 0 0 12px; font-size: 11px; color: #aaa; }
@@ -21,14 +21,12 @@
   <p class="sub">鬱陶しいダミー広告を、敢えて。</p>
 
   <label class="master"><input type="checkbox" id="enabled" /> 邪魔をする</label>
-  <label><input type="checkbox" id="interstitial" /><span>全画面広告<small>5秒間×が出ない。出ても逃げる</small></span></label>
-  <label><input type="checkbox" id="scrollOverlay" /><span>スクロール中に覆いかぶさる<small>読んでいる最中に突然</small></span></label>
-  <label><input type="checkbox" id="sticky" /><span>巨大スティッキー<small>画面の4割。閉じる判定は6px</small></span></label>
-  <label><input type="checkbox" id="inline" /><span>段落間バナー<small>300×250 / 728×90</small></span></label>
+  <div id="options"></div>
 
   <button id="toggleHost" type="button">このサイトでは勘弁してやる</button>
   <div id="status"></div>
 
+  <script src="../src/config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,19 +1,12 @@
-/* global chrome */
-const DEFAULTS = {
-  enabled: true,
-  interstitial: true,
-  scrollOverlay: true,
-  sticky: true,
-  inline: true,
-  disabledHosts: [],
-};
-const KEYS = ["enabled", "interstitial", "scrollOverlay", "sticky", "inline"];
+/* global chrome, ANNOYING_DEFAULTS, ANNOYING_OPTIONS */
 const status = document.getElementById("status");
 const hostBtn = document.getElementById("toggleHost");
+const options = document.getElementById("options");
 
 const say = (msg) => {
   status.textContent = msg;
 };
+const saved = () => say("承知。ページを再読み込みせよ。");
 
 async function currentHost() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -24,13 +17,25 @@ async function currentHost() {
   }
 }
 
-chrome.storage.sync.get(DEFAULTS, async (cfg) => {
-  for (const k of KEYS) {
-    const box = document.getElementById(k);
-    box.checked = cfg[k];
-    box.addEventListener("change", () => {
-      chrome.storage.sync.set({ [k]: box.checked }, () => say("承知。ページを再読み込みせよ。"));
-    });
+function bind(box, key, cfg) {
+  box.checked = cfg[key];
+  box.addEventListener("change", () => chrome.storage.sync.set({ [key]: box.checked }, saved));
+}
+
+chrome.storage.sync.get(ANNOYING_DEFAULTS, async (cfg) => {
+  bind(document.getElementById("enabled"), "enabled", cfg);
+  for (const opt of ANNOYING_OPTIONS) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    const text = document.createElement("span");
+    text.textContent = opt.label;
+    const note = document.createElement("small");
+    note.textContent = opt.note;
+    text.appendChild(note);
+    label.append(box, text);
+    options.appendChild(label);
+    bind(box, opt.key, cfg);
   }
 
   const host = await currentHost();
@@ -47,7 +52,7 @@ chrome.storage.sync.get(DEFAULTS, async (cfg) => {
     hosts = hosts.includes(host) ? hosts.filter((h) => h !== host) : [...hosts, host];
     chrome.storage.sync.set({ disabledHosts: hosts }, () => {
       render();
-      say("承知。ページを再読み込みせよ。");
+      saved();
     });
   });
 });
