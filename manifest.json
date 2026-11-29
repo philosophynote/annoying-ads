@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "annoying-ads（天下布邪魔）",
   "short_name": "annoying-ads",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "あらゆるページに、鬱陶しいダミー広告を敢えて表示する。技術の無駄遣い。実在の広告・トラッキングは一切なし。",
   "permissions": ["storage", "activeTab"],
   "action": {
