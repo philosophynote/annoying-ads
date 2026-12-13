@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>annoying-ads 設定｜広告の内容</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <header>
+    <h1>天下布邪魔 ─ 広告の内容</h1>
+    <p class="sub">表示するダミー広告を自由に書き換えられます。何も設定しなければ、戦国武将たちの広告が既定で流れます。</p>
+  </header>
+
+  <div class="toolbar">
+    <button id="add" type="button" class="primary">＋ 広告を追加</button>
+    <button id="save" type="button" class="primary">保存する</button>
+    <button id="reset" type="button" class="danger">既定（戦国武将）に戻す</button>
+    <span id="status" role="status"></span>
+  </div>
+  <p id="mode" class="mode"></p>
+
+  <main id="list"></main>
+
+  <p class="note">
+    ※ 広告は 1 件以上必要です。すべて削除して保存すると、既定の戦国武将の広告に戻ります。<br />
+    ※ 入力した内容はこのブラウザの中（chrome.storage.local）にだけ保存され、外部には送信されません。<br />
+    ※ 変更は、ページを再読み込みすると反映されます。
+  </p>
+
+  <template id="card">
+    <section class="card">
+      <div class="preview">
+        <span class="label">広告</span>
+        <div class="p-sponsor"></div>
+        <div class="p-title"></div>
+        <div class="p-body"></div>
+        <span class="p-cta"></span>
+      </div>
+      <div class="fields">
+        <label>広告主<input data-k="sponsor" maxlength="30" placeholder="例：柴田勝家" /></label>
+        <label><span>見出し <em>必須</em></span><input data-k="title" maxlength="60" placeholder="例：瓶割り式・背水の陣セミナー" /></label>
+        <label>本文<textarea data-k="body" maxlength="120" rows="2" placeholder="例：水瓶を割れば、もう退路はない。"></textarea></label>
+        <div class="row">
+          <label>ボタンの文言<input data-k="cta" maxlength="20" placeholder="例：今すぐ突撃" /></label>
+          <label class="color">色<input data-k="color" type="color" /></label>
+        </div>
+        <div class="actions">
+          <button type="button" class="up" title="上へ">↑</button>
+          <button type="button" class="down" title="下へ">↓</button>
+          <button type="button" class="del danger">削除</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <script src="../src/ads.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

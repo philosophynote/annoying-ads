@@ -181,3 +181,44 @@ const ANNOYING_DARK_PATTERNS = {
   // 戻る先がわかりにくい閉じる文言（JIAA が「すべきでない」と挙げるもの）
   vagueClose: ["コンテンツを見る", "続ける", "OK"],
 };
+
+// ───────── 広告の保存と読み込み（設定画面と content script で共用） ─────────
+// 利用者が設定画面で編集した広告は chrome.storage.local の customAds に入る。
+// 未設定（null）か空なら、上の家臣たちの広告を既定として使う。
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_ADS_KEY = "customAds";
+
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_AD_LIMITS = { sponsor: 30, title: 60, body: 120, cta: 20 };
+
+// 入力値を整える。title が空の広告は捨てる。色は #rgb / #rrggbb のみ受け付ける。
+// eslint-disable-next-line no-unused-vars
+function annoyingNormalizeAd(ad) {
+  if (!ad || typeof ad !== "object") return null;
+  const out = {};
+  for (const [k, max] of Object.entries(ANNOYING_AD_LIMITS)) {
+    out[k] = String(ad[k] ?? "").trim().slice(0, max);
+  }
+  if (!out.title) return null;
+  if (!out.sponsor) out.sponsor = "名無しの広告主";
+  if (!out.cta) out.cta = "詳しくはこちら";
+  out.color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(ad.color ?? "")) ? ad.color : "#b91c1c";
+  return out;
+}
+
+// 保存済みの広告を読み、無ければ既定を返す。
+// eslint-disable-next-line no-unused-vars
+function annoyingLoadAds(callback) {
+  const fallback = () => callback(ANNOYING_ADS, false);
+  try {
+    chrome.storage.local.get({ [ANNOYING_ADS_KEY]: null }, (got) => {
+      const list = Array.isArray(got[ANNOYING_ADS_KEY])
+        ? got[ANNOYING_ADS_KEY].map(annoyingNormalizeAd).filter(Boolean)
+        : [];
+      if (list.length) callback(list, true);
+      else fallback();
+    });
+  } catch {
+    fallback();
+  }
+}

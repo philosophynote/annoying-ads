@@ -8,6 +8,8 @@ const say = (msg) => {
 };
 const saved = () => say("承知。ページを再読み込みせよ。");
 
+document.getElementById("openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
+
 async function currentHost() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
