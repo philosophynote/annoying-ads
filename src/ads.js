@@ -96,7 +96,7 @@ const ANNOYING_ADS = [
   {
     sponsor: "足利義昭",
     title: "御内書 一斉送信サービス",
-    body: "全国の大名へ「打倒信長」を一括配信。包囲網づくりを強力サポート。",
+    body: "全国の大名へ御内書を一括配信。包囲網づくりを強力サポート。",
     cta: "包囲網を張る",
     color: "#6d28d9",
   },
@@ -184,7 +184,7 @@ const ANNOYING_DARK_PATTERNS = {
 
 // ───────── 広告の保存と読み込み（設定画面と content script で共用） ─────────
 // 利用者が設定画面で編集した広告は chrome.storage.local の customAds に入る。
-// 未設定（null）か空なら、上の家臣たちの広告を既定として使う。
+// 未設定（null）か空なら、上の戦国武将の広告を既定として使う。
 // eslint-disable-next-line no-unused-vars
 const ANNOYING_ADS_KEY = "customAds";
 
