@@ -28,5 +28,5 @@ const ANNOYING_OPTIONS = [
   { key: "video", label: "自動再生の動画広告", note: "画面外に出ると隅に飛び出して付いてくる" },
   { key: "sound", label: "動画広告の音", note: "合成した法螺貝。最初のクリック以降に鳴る" },
   { key: "postitial", label: "離脱時のカウントダウン", note: "リンクを押すと5秒待たされる" },
-  { key: "player", label: "動画プレーヤーへの割り込み", note: "32秒の飛ばせぬプレロール、ミッドロール、被さる広告" },
+  { key: "player", label: "動画プレーヤーへの割り込み", note: "32秒の飛ばせないプレロール、ミッドロール、被さる広告" },
 ];

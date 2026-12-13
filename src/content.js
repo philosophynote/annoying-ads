@@ -1,4 +1,4 @@
-/* global ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, chrome */
+/* global ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, chrome */
 // annoying-ads: JIAA「広告フォーマットに関するガイドライン」と
 // Coalition for Better Ads「Better Ads Standards」で避けるべきとされる広告体験を、
 // ダミー広告で敢えて再現する。外部通信は一切しない。
@@ -6,7 +6,8 @@
   if (window.__annoyingAdsLoaded) return;
   window.__annoyingAdsLoaded = true;
 
-  const DP = ANNOYING_DARK_PATTERNS;
+  // 煽り文句。設定画面で編集されていればそれを使う
+  let DP = ANNOYING_DARK_PATTERNS;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const el = (tag, cls, html) => {
     const n = document.createElement(tag);
@@ -15,7 +16,12 @@
     if (tag === "button") n.type = "button";
     return n;
   };
+  // 利用者が入力した文言も入るので、innerHTML に差し込む前に必ずエスケープする
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let cfg = ANNOYING_DEFAULTS;
+  // 表示する広告。設定画面で編集されていればそれを、無ければ家臣たちの既定広告を使う
+  let ADS = ANNOYING_ADS;
 
   // ページのCSSと干渉しないよう Shadow DOM の中に描画する
   const host = el("div");
@@ -41,14 +47,14 @@
     if (h) box.style.height = h + "px";
     box.innerHTML = `
       <span class="label">広告</span>
-      <div class="sponsor">提供：${ad.sponsor}</div>
-      <div class="title">${ad.title}</div>
-      ${compact ? "" : `<div class="body">${ad.body}</div>`}
+      <div class="sponsor">提供：${esc(ad.sponsor)}</div>
+      <div class="title">${esc(ad.title)}</div>
+      ${compact ? "" : `<div class="body">${esc(ad.body)}</div>`}
       <div class="meta">
-        <span class="scarcity">${pick(DP.scarcity)}</span>
-        ${compact ? "" : `<span class="proof">${pick(DP.socialProof)}</span>`}
+        <span class="scarcity">${esc(pick(DP.scarcity))}</span>
+        ${compact ? "" : `<span class="proof">${esc(pick(DP.socialProof))}</span>`}
       </div>
-      <button class="cta" type="button">${ad.cta}</button>`;
+      <button class="cta" type="button">${esc(ad.cta)}</button>`;
     // クリックしても何も起きない（実在の遷移先はない）。ただ揺れるだけ。
     box.querySelector(".cta").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -121,7 +127,7 @@
 
   // 動画に見立てたアニメーション広告（実際の動画ファイルは使わない）
   function videoAd(extraClass = "") {
-    const ad = pick(ANNOYING_ADS);
+    const ad = pick(ADS);
     const v = el("div", "video " + extraClass);
     v.style.setProperty("--c", ad.color);
     v.innerHTML = `
@@ -151,7 +157,7 @@
   // ───────── 1) プレスティシャル：5秒間閉じられない。×は小さく、最初は逃げる ─────────
   function showInterstitial() {
     const ov = el("div", "interstitial");
-    const box = creative(pick(ANNOYING_ADS), { w: 336, h: 280 });
+    const box = creative(pick(ADS), { w: 336, h: 280 });
     const countdown = el("div", "countdown");
     const close = el("button", "tiny-close");
     close.textContent = "×";
@@ -210,7 +216,7 @@
           wrap.remove();
           open = false;
         });
-        wrap.append(creative(pick(ANNOYING_ADS), { w: 300, h: 250 }), x);
+        wrap.append(creative(pick(ADS), { w: 300, h: 250 }), x);
         root.appendChild(wrap);
       },
       { passive: true }
@@ -219,16 +225,16 @@
 
   // ───────── 3) 巨大スティッキー：画面の30%超（ここでは40%）を下端に固定 ─────────
   function showSticky() {
-    const ad = pick(ANNOYING_ADS);
+    const ad = pick(ADS);
     const bar = el("div", "sticky" + (cfg.flashing ? " flash" : ""));
     bar.style.setProperty("--c", ad.color);
     bar.innerHTML = `
       <span class="label">広告</span>
       <div class="sticky-inner">
-        <div class="sponsor">提供：${ad.sponsor}</div>
-        <div class="title big">${ad.title}</div>
-        <div class="body">${ad.body}</div>
-        <div class="scarcity">${pick(DP.scarcity)}</div>
+        <div class="sponsor">提供：${esc(ad.sponsor)}</div>
+        <div class="title big">${esc(ad.title)}</div>
+        <div class="body">${esc(ad.body)}</div>
+        <div class="scarcity">${esc(pick(DP.scarcity))}</div>
       </div>
       <div class="fake-x" aria-hidden="true">×<button class="hit" type="button" title="閉じる"></button></div>`;
     bar.querySelector(".hit").addEventListener("click", () => {
@@ -262,7 +268,7 @@
       ? [{ w: 728, h: 90, compact: true }, { w: 300, h: 250 }, { w: 336, h: 280 }]
       : [{ w: 300, h: 250 }];
     const place = (p, size) =>
-      p.after(inlineSlot(creative(pick(ANNOYING_ADS), { ...size, flash: cfg.flashing })));
+      p.after(inlineSlot(creative(pick(ADS), { ...size, flash: cfg.flashing })));
 
     if (!cfg.density) {
       paras.forEach((p, i) => i % 4 === 2 && place(p, sizes[0]));
@@ -312,15 +318,15 @@
 
   // ───────── 5) 全画面スクロールオーバー：スクロールで通り抜けるしかない ─────────
   function armScrollover() {
-    const ad = pick(ANNOYING_ADS);
+    const ad = pick(ADS);
     const ov = el("div", "scrollover");
     ov.style.setProperty("--c", ad.color);
     ov.innerHTML = `
       <span class="label">広告</span>
-      <div class="sponsor">提供：${ad.sponsor}</div>
-      <div class="title big">${ad.title}</div>
-      <div class="body">${ad.body}</div>
-      <div class="scarcity">${pick(DP.scarcity)}</div>
+      <div class="sponsor">提供：${esc(ad.sponsor)}</div>
+      <div class="title big">${esc(ad.title)}</div>
+      <div class="body">${esc(ad.body)}</div>
+      <div class="scarcity">${esc(pick(DP.scarcity))}</div>
       <div class="hint">スクロールして記事に戻る ↓</div>`;
     ov.style.display = "none";
     root.appendChild(ov);
@@ -361,7 +367,7 @@
         leaving = true;
         const ov = el("div", "interstitial");
         const countdown = el("div", "countdown");
-        ov.append(creative(pick(ANNOYING_ADS), { w: 336, h: 280 }), countdown);
+        ov.append(creative(pick(ADS), { w: 336, h: 280 }), countdown);
         root.appendChild(ov);
         let sec = 5;
         const tick = () => {
@@ -453,7 +459,7 @@
         show();
         setTimeout(() => ((st.snooze = false), show()), 15000);
       });
-      node.append(creative(pick(ANNOYING_ADS), { compact: true }), x);
+      node.append(creative(pick(ADS), { compact: true }), x);
       track(node, video, (r) => ({
         x: r.left + r.width * 0.15,
         y: r.top + r.height * 0.33,
@@ -509,7 +515,7 @@
     if (cfg.video) {
       // 固定動画広告と組み合わせる大型インライン広告（300×600）
       if (paras.length > 1) {
-        paras[1].after(inlineSlot(creative(pick(ANNOYING_ADS), { w: 300, h: 600, flash: cfg.flashing })));
+        paras[1].after(inlineSlot(creative(pick(ADS), { w: 300, h: 600, flash: cfg.flashing })));
       }
       injectVideo(paras);
     }
@@ -521,11 +527,17 @@
     if (cfg.player) armPlayers();
   }
 
-  try {
-    chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
-  } catch {
-    start(ANNOYING_DEFAULTS);
-  }
+  annoyingLoadAds((ads) => {
+    ADS = ads;
+    annoyingLoadCopy((copy) => {
+      DP = { ...ANNOYING_DARK_PATTERNS, ...copy };
+      try {
+        chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
+      } catch {
+        start(ANNOYING_DEFAULTS);
+      }
+    });
+  });
 
   function STYLE() {
     return `

@@ -181,3 +181,88 @@ const ANNOYING_DARK_PATTERNS = {
   // 戻る先がわかりにくい閉じる文言（JIAA が「すべきでない」と挙げるもの）
   vagueClose: ["コンテンツを見る", "続ける", "OK"],
 };
+
+// ───────── 広告の保存と読み込み（設定画面と content script で共用） ─────────
+// 利用者が設定画面で編集した広告は chrome.storage.local の customAds に入る。
+// 未設定（null）か空なら、上の家臣たちの広告を既定として使う。
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_ADS_KEY = "customAds";
+
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_AD_LIMITS = { sponsor: 30, title: 60, body: 120, cta: 20 };
+
+// 入力値を整える。title が空の広告は捨てる。色は #rgb / #rrggbb のみ受け付ける。
+// eslint-disable-next-line no-unused-vars
+function annoyingNormalizeAd(ad) {
+  if (!ad || typeof ad !== "object") return null;
+  const out = {};
+  for (const [k, max] of Object.entries(ANNOYING_AD_LIMITS)) {
+    out[k] = String(ad[k] ?? "").trim().slice(0, max);
+  }
+  if (!out.title) return null;
+  if (!out.sponsor) out.sponsor = "名無しの広告主";
+  if (!out.cta) out.cta = "詳しくはこちら";
+  out.color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(ad.color ?? "")) ? ad.color : "#b91c1c";
+  return out;
+}
+
+// 保存済みの広告を読み、無ければ既定を返す。
+// eslint-disable-next-line no-unused-vars
+function annoyingLoadAds(callback) {
+  const fallback = () => callback(ANNOYING_ADS, false);
+  try {
+    chrome.storage.local.get({ [ANNOYING_ADS_KEY]: null }, (got) => {
+      const list = Array.isArray(got[ANNOYING_ADS_KEY])
+        ? got[ANNOYING_ADS_KEY].map(annoyingNormalizeAd).filter(Boolean)
+        : [];
+      if (list.length) callback(list, true);
+      else fallback();
+    });
+  } catch {
+    fallback();
+  }
+}
+
+// ───────── 煽り文句（ダークパターン）の保存と読み込み ─────────
+// 設定画面で編集した文言は chrome.storage.local の customCopy に、種類ごとの配列で入る。
+// 種類ごとに、未設定か空なら上の ANNOYING_DARK_PATTERNS を既定として使う。
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_COPY_KEY = "customCopy";
+
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_COPY_FIELDS = [
+  { key: "scarcity", label: "偽の希少性", note: "広告の中に出る「残りわずか」の類" },
+  { key: "socialProof", label: "偽の社会的証明", note: "「いま◯人が閲覧中」の類" },
+  { key: "confirmShame", label: "断ると恥をかかせる文言", note: "全画面広告の、断るためのリンク" },
+  { key: "vagueClose", label: "わかりにくい閉じる文言", note: "全画面広告の閉じるボタン。押すともう1回広告が出る" },
+];
+
+// 1行1件の配列に整える（空行を除き、1件60字・最大30件まで）
+// eslint-disable-next-line no-unused-vars
+function annoyingNormalizeLines(lines) {
+  if (!Array.isArray(lines)) return [];
+  return lines
+    .map((s) => String(s ?? "").trim().slice(0, 60))
+    .filter(Boolean)
+    .slice(0, 30);
+}
+
+// 保存済みの煽り文句を読み、種類ごとに既定で補って返す。2つ目の引数は、既定と違う種類の一覧。
+// eslint-disable-next-line no-unused-vars
+function annoyingLoadCopy(callback) {
+  const merge = (saved) => {
+    const out = {};
+    const custom = [];
+    for (const { key } of ANNOYING_COPY_FIELDS) {
+      const lines = annoyingNormalizeLines(saved && saved[key]);
+      out[key] = lines.length ? lines : ANNOYING_DARK_PATTERNS[key];
+      if (lines.length) custom.push(key);
+    }
+    callback(out, custom);
+  };
+  try {
+    chrome.storage.local.get({ [ANNOYING_COPY_KEY]: null }, (got) => merge(got[ANNOYING_COPY_KEY]));
+  } catch {
+    merge(null);
+  }
+}
