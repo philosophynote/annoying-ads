@@ -1,6 +1,6 @@
 /* global chrome, ANNOYING_ADS, ANNOYING_ADS_KEY, annoyingLoadAds, annoyingNormalizeAd,
    ANNOYING_DARK_PATTERNS, ANNOYING_COPY_KEY, ANNOYING_COPY_FIELDS, annoyingLoadCopy, annoyingNormalizeLines */
-// 設定画面：広告の追加・編集・削除・並べ替えと、煽り文句の編集。どちらも既定（戦国武将）に戻せる
+// 設定画面：広告の追加・編集・削除・並べ替えと、煽り文句の編集。どちらも既定に戻せる
 const list = document.getElementById("list");
 const tpl = document.getElementById("card");
 const statusEl = document.getElementById("status");
@@ -23,7 +23,7 @@ const markDirty = () => {
 const setMode = (custom) => {
   modeEl.textContent = custom
     ? `いま表示しているのは、あなたが作った広告（${ads.length} 件）です。`
-    : `いま表示しているのは、既定の戦国武将の広告（${ads.length} 件）です。編集して保存すると、あなたの広告に置き換わります。`;
+    : `いま表示しているのは、既定のサンプル広告（${ads.length} 件）です。編集して保存すると、あなたの広告に置き換わります。`;
 };
 
 // <input type="color"> は #rrggbb しか受け付けないので #rgb を広げる
@@ -140,21 +140,21 @@ document.getElementById("save").addEventListener("click", () => {
       say(
         cleaned.length
           ? `${cleaned.length} 件の広告と煽り文句を保存しました。ページを再読み込みすると反映されます。`
-          : "広告が空なので、既定の戦国武将の広告に戻しました。煽り文句は保存しました。"
+          : "広告が空なので、既定のサンプル広告に戻しました。煽り文句は保存しました。"
       );
     })
   );
 });
 
 document.getElementById("reset").addEventListener("click", () => {
-  if (!confirm("あなたが作った広告と煽り文句をすべて消して、既定の戦国武将のものに戻します。よろしいですか？")) return;
+  if (!confirm("あなたが作った広告と煽り文句をすべて消して、既定の内容に戻します。よろしいですか？")) return;
   chrome.storage.local.remove([ANNOYING_ADS_KEY, ANNOYING_COPY_KEY], () => {
     dirty = false;
     ads = ANNOYING_ADS.map((a) => ({ ...a }));
     render();
     setMode(false);
     annoyingLoadCopy(renderCopy);
-    say("すべて既定の戦国武将の内容に戻しました。");
+    say("すべて既定の内容に戻しました。");
   });
 });
 

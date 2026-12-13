@@ -20,7 +20,7 @@
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let cfg = ANNOYING_DEFAULTS;
-  // 表示する広告。設定画面で編集されていればそれを、無ければ既定（戦国武将）の広告を使う
+  // 表示する広告。設定画面で編集されていればそれを、無ければ既定のサンプル広告を使う
   let ADS = ANNOYING_ADS;
 
   // ページのCSSと干渉しないよう Shadow DOM の中に描画する
@@ -40,8 +40,8 @@
     return slot;
   }
 
-  function creative(ad, { w, h, compact = false, flash = false } = {}) {
-    const box = el("div", "ad" + (compact ? " compact" : "") + (flash ? " flash" : ""));
+  function creative(ad, { w, h, compact = false } = {}) {
+    const box = el("div", "ad" + (compact ? " compact" : ""));
     box.style.setProperty("--c", ad.color);
     if (w) box.style.width = w + "px";
     if (h) box.style.height = h + "px";
@@ -65,7 +65,7 @@
     return box;
   }
 
-  // ───────── 音：Web Audio で合成した法螺貝。外部の音声ファイルは使わない ─────────
+  // ───────── 音：Web Audio で合成したホーンの音。外部の音声ファイルは使わない ─────────
   // ブラウザの自動再生制限により、ページ上で最初の操作があるまでは鳴らせない。
   const sound = (() => {
     const holders = new Set();
@@ -226,7 +226,7 @@
   // ───────── 3) 巨大スティッキー：画面の30%超（ここでは40%）を下端に固定 ─────────
   function showSticky() {
     const ad = pick(ADS);
-    const bar = el("div", "sticky" + (cfg.flashing ? " flash" : ""));
+    const bar = el("div", "sticky");
     bar.style.setProperty("--c", ad.color);
     bar.innerHTML = `
       <span class="label">広告</span>
@@ -268,7 +268,7 @@
       ? [{ w: 728, h: 90, compact: true }, { w: 300, h: 250 }, { w: 336, h: 280 }]
       : [{ w: 300, h: 250 }];
     const place = (p, size) =>
-      p.after(inlineSlot(creative(pick(ADS), { ...size, flash: cfg.flashing })));
+      p.after(inlineSlot(creative(pick(ADS), size)));
 
     if (!cfg.density) {
       paras.forEach((p, i) => i % 4 === 2 && place(p, sizes[0]));
@@ -515,7 +515,7 @@
     if (cfg.video) {
       // 固定動画広告と組み合わせる大型インライン広告（300×600）
       if (paras.length > 1) {
-        paras[1].after(inlineSlot(creative(pick(ADS), { w: 300, h: 600, flash: cfg.flashing })));
+        paras[1].after(inlineSlot(creative(pick(ADS), { w: 300, h: 600 })));
       }
       injectVideo(paras);
     }
@@ -548,11 +548,8 @@
       gap: 6px; padding: 14px 16px; text-align: left; color: #fff; overflow: hidden; max-width: 100%;
       background: linear-gradient(135deg, var(--c), #111 160%);
       border: 3px double #f5d76e; border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.35);
-      animation: blink 1.2s steps(2) infinite;
     }
     .ad.compact { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 16px; }
-    /* 明滅：背景と文字色が切り替わる。光過敏への配慮として毎秒2回（WCAG 2.3.1 の上限3回未満）に抑える */
-    .flash { animation: flash .5s steps(1) infinite !important; }
     .label { position: absolute; top: 0; right: 0; background: #f5d76e; color: #111; font-size: 10px; padding: 1px 6px; z-index: 1; }
     .sponsor { font-size: 11px; opacity: .85; }
     .title { font-size: 18px; font-weight: 700; line-height: 1.3; }
@@ -560,8 +557,7 @@
     .ad.compact .title { font-size: 16px; }
     .body { font-size: 13px; line-height: 1.5; opacity: .95; }
     .meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
-    .scarcity { color: #fde047; font-weight: 700; animation: pulse .8s ease-in-out infinite alternate; }
-    .flash .scarcity { color: inherit; }
+    .scarcity { color: #fde047; font-weight: 700; }
     .proof { opacity: .8; }
     .cta { align-self: flex-start; margin-top: 4px; padding: 6px 14px; border: 0; border-radius: 999px;
       background: #f5d76e; color: #111; font-weight: 700; cursor: pointer; font-size: 13px; }
@@ -609,9 +605,6 @@
       background: rgba(0,0,0,.7); }
     .vover { position: fixed; z-index: 2147483641; }
     .vover .ad { width: 100%; height: 100%; justify-content: center; }
-    @keyframes blink { 50% { border-color: #fff; } }
-    @keyframes flash { 0% { background: #fde047; color: #111; } 50% { background: var(--c); color: #fff; } }
-    @keyframes pulse { to { opacity: .45; } }
     @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
     @keyframes drop { from { transform: translate(-50%,-120%); } }
     @keyframes rise { from { transform: translateY(120%); } }
