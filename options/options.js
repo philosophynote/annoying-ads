@@ -139,8 +139,8 @@ document.getElementById("save").addEventListener("click", () => {
       annoyingLoadCopy(renderCopy);
       say(
         cleaned.length
-          ? `${cleaned.length} 件の広告と煽り文句を保存した。ページを再読み込みせよ。`
-          : "広告が空なので、既定の戦国武将に戻した。煽り文句は保存した。"
+          ? `${cleaned.length} 件の広告と煽り文句を保存しました。ページを再読み込みすると反映されます。`
+          : "広告が空なので、既定の戦国武将の広告に戻しました。煽り文句は保存しました。"
       );
     })
   );
@@ -154,7 +154,7 @@ document.getElementById("reset").addEventListener("click", () => {
     render();
     setMode(false);
     annoyingLoadCopy(renderCopy);
-    say("すべて既定の戦国武将に戻した。");
+    say("すべて既定の戦国武将の内容に戻しました。");
   });
 });
 

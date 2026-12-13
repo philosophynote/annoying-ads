@@ -6,7 +6,7 @@ const options = document.getElementById("options");
 const say = (msg) => {
   status.textContent = msg;
 };
-const saved = () => say("承知。ページを再読み込みせよ。");
+const saved = () => say("保存しました。ページを再読み込みすると反映されます。");
 
 document.getElementById("openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
@@ -47,7 +47,7 @@ chrome.storage.sync.get(ANNOYING_DEFAULTS, async (cfg) => {
   }
   let hosts = cfg.disabledHosts;
   const render = () => {
-    hostBtn.textContent = hosts.includes(host) ? `${host} でも再び邪魔をする` : "このサイトでは勘弁してやる";
+    hostBtn.textContent = hosts.includes(host) ? "このサイトでも表示する" : "このサイトでは表示しない";
   };
   render();
   hostBtn.addEventListener("click", () => {
