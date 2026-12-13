@@ -1,4 +1,4 @@
-/* global ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, chrome */
+/* global ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, chrome */
 // annoying-ads: JIAA「広告フォーマットに関するガイドライン」と
 // Coalition for Better Ads「Better Ads Standards」で避けるべきとされる広告体験を、
 // ダミー広告で敢えて再現する。外部通信は一切しない。
@@ -6,7 +6,8 @@
   if (window.__annoyingAdsLoaded) return;
   window.__annoyingAdsLoaded = true;
 
-  const DP = ANNOYING_DARK_PATTERNS;
+  // 煽り文句。設定画面で編集されていればそれを使う
+  let DP = ANNOYING_DARK_PATTERNS;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const el = (tag, cls, html) => {
     const n = document.createElement(tag);
@@ -50,8 +51,8 @@
       <div class="title">${esc(ad.title)}</div>
       ${compact ? "" : `<div class="body">${esc(ad.body)}</div>`}
       <div class="meta">
-        <span class="scarcity">${pick(DP.scarcity)}</span>
-        ${compact ? "" : `<span class="proof">${pick(DP.socialProof)}</span>`}
+        <span class="scarcity">${esc(pick(DP.scarcity))}</span>
+        ${compact ? "" : `<span class="proof">${esc(pick(DP.socialProof))}</span>`}
       </div>
       <button class="cta" type="button">${esc(ad.cta)}</button>`;
     // クリックしても何も起きない（実在の遷移先はない）。ただ揺れるだけ。
@@ -233,7 +234,7 @@
         <div class="sponsor">提供：${esc(ad.sponsor)}</div>
         <div class="title big">${esc(ad.title)}</div>
         <div class="body">${esc(ad.body)}</div>
-        <div class="scarcity">${pick(DP.scarcity)}</div>
+        <div class="scarcity">${esc(pick(DP.scarcity))}</div>
       </div>
       <div class="fake-x" aria-hidden="true">×<button class="hit" type="button" title="閉じる"></button></div>`;
     bar.querySelector(".hit").addEventListener("click", () => {
@@ -325,7 +326,7 @@
       <div class="sponsor">提供：${esc(ad.sponsor)}</div>
       <div class="title big">${esc(ad.title)}</div>
       <div class="body">${esc(ad.body)}</div>
-      <div class="scarcity">${pick(DP.scarcity)}</div>
+      <div class="scarcity">${esc(pick(DP.scarcity))}</div>
       <div class="hint">スクロールして記事に戻る ↓</div>`;
     ov.style.display = "none";
     root.appendChild(ov);
@@ -528,11 +529,14 @@
 
   annoyingLoadAds((ads) => {
     ADS = ads;
-    try {
-      chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
-    } catch {
-      start(ANNOYING_DEFAULTS);
-    }
+    annoyingLoadCopy((copy) => {
+      DP = { ...ANNOYING_DARK_PATTERNS, ...copy };
+      try {
+        chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
+      } catch {
+        start(ANNOYING_DEFAULTS);
+      }
+    });
   });
 
   function STYLE() {

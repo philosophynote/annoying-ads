@@ -222,3 +222,47 @@ function annoyingLoadAds(callback) {
     fallback();
   }
 }
+
+// ───────── 煽り文句（ダークパターン）の保存と読み込み ─────────
+// 設定画面で編集した文言は chrome.storage.local の customCopy に、種類ごとの配列で入る。
+// 種類ごとに、未設定か空なら上の ANNOYING_DARK_PATTERNS を既定として使う。
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_COPY_KEY = "customCopy";
+
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_COPY_FIELDS = [
+  { key: "scarcity", label: "偽の希少性", note: "広告の中に出る「残りわずか」の類" },
+  { key: "socialProof", label: "偽の社会的証明", note: "「いま◯人が閲覧中」の類" },
+  { key: "confirmShame", label: "断ると恥をかかせる文言", note: "全画面広告の、断るためのリンク" },
+  { key: "vagueClose", label: "わかりにくい閉じる文言", note: "全画面広告の閉じるボタン。押すともう1回広告が出る" },
+];
+
+// 1行1件の配列に整える（空行を除き、1件60字・最大30件まで）
+// eslint-disable-next-line no-unused-vars
+function annoyingNormalizeLines(lines) {
+  if (!Array.isArray(lines)) return [];
+  return lines
+    .map((s) => String(s ?? "").trim().slice(0, 60))
+    .filter(Boolean)
+    .slice(0, 30);
+}
+
+// 保存済みの煽り文句を読み、種類ごとに既定で補って返す。2つ目の引数は、既定と違う種類の一覧。
+// eslint-disable-next-line no-unused-vars
+function annoyingLoadCopy(callback) {
+  const merge = (saved) => {
+    const out = {};
+    const custom = [];
+    for (const { key } of ANNOYING_COPY_FIELDS) {
+      const lines = annoyingNormalizeLines(saved && saved[key]);
+      out[key] = lines.length ? lines : ANNOYING_DARK_PATTERNS[key];
+      if (lines.length) custom.push(key);
+    }
+    callback(out, custom);
+  };
+  try {
+    chrome.storage.local.get({ [ANNOYING_COPY_KEY]: null }, (got) => merge(got[ANNOYING_COPY_KEY]));
+  } catch {
+    merge(null);
+  }
+}

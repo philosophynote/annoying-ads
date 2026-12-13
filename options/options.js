@@ -1,9 +1,13 @@
-/* global chrome, ANNOYING_ADS, ANNOYING_ADS_KEY, annoyingLoadAds, annoyingNormalizeAd */
-// 設定画面：広告の追加・編集・削除・並べ替え・既定に戻す
+/* global chrome, ANNOYING_ADS, ANNOYING_ADS_KEY, annoyingLoadAds, annoyingNormalizeAd,
+   ANNOYING_DARK_PATTERNS, ANNOYING_COPY_KEY, ANNOYING_COPY_FIELDS, annoyingLoadCopy, annoyingNormalizeLines */
+// 設定画面：広告の追加・編集・削除・並べ替えと、煽り文句の編集。どちらも既定（戦国武将）に戻せる
 const list = document.getElementById("list");
 const tpl = document.getElementById("card");
 const statusEl = document.getElementById("status");
 const modeEl = document.getElementById("mode");
+const copyEl = document.getElementById("copy");
+const copyTpl = document.getElementById("copyField");
+const copyBoxes = {};
 
 let ads = [];
 let dirty = false;
@@ -69,6 +73,39 @@ function render() {
   });
 }
 
+// ───────── 煽り文句 ─────────
+const linesOf = (box) => annoyingNormalizeLines(box.value.split("\n"));
+const sameAsDefault = (key, lines) => lines.join("\n") === ANNOYING_DARK_PATTERNS[key].join("\n");
+
+function renderCopy(copy) {
+  copyEl.replaceChildren();
+  for (const { key, label, note } of ANNOYING_COPY_FIELDS) {
+    const card = copyTpl.content.firstElementChild.cloneNode(true);
+    card.querySelector(".c-label").textContent = label;
+    card.querySelector(".c-note").textContent = note;
+    const box = card.querySelector("textarea");
+    box.value = copy[key].join("\n");
+    box.placeholder = ANNOYING_DARK_PATTERNS[key].join("\n");
+    box.addEventListener("input", markDirty);
+    card.querySelector(".c-reset").addEventListener("click", () => {
+      box.value = ANNOYING_DARK_PATTERNS[key].join("\n");
+      markDirty();
+    });
+    copyBoxes[key] = box;
+    copyEl.appendChild(card);
+  }
+}
+
+// 既定と同じ種類・空の種類は保存しない（＝既定に従う）
+function collectCopy() {
+  const out = {};
+  for (const { key } of ANNOYING_COPY_FIELDS) {
+    const lines = linesOf(copyBoxes[key]);
+    if (lines.length && !sameAsDefault(key, lines)) out[key] = lines;
+  }
+  return out;
+}
+
 document.getElementById("add").addEventListener("click", () => {
   ads.push({ sponsor: "", title: "", body: "", cta: "", color: "#b91c1c" });
   render();
@@ -86,30 +123,38 @@ document.getElementById("save").addEventListener("click", () => {
     return;
   }
   const cleaned = ads.map(annoyingNormalizeAd).filter(Boolean);
-  const done = (custom, msg) => {
-    dirty = false;
-    ads = (custom ? cleaned : ANNOYING_ADS).map((a) => ({ ...a }));
-    render();
-    setMode(custom);
-    say(msg);
-  };
-  if (!cleaned.length) {
-    chrome.storage.local.remove(ANNOYING_ADS_KEY, () => done(false, "広告が空なので、既定の戦国武将に戻しました。"));
-    return;
-  }
-  chrome.storage.local.set({ [ANNOYING_ADS_KEY]: cleaned }, () =>
-    done(true, `${cleaned.length} 件の広告を保存した。ページを再読み込みせよ。`)
+  const copy = collectCopy();
+  const toSet = {};
+  const toRemove = [];
+  if (cleaned.length) toSet[ANNOYING_ADS_KEY] = cleaned;
+  else toRemove.push(ANNOYING_ADS_KEY);
+  if (Object.keys(copy).length) toSet[ANNOYING_COPY_KEY] = copy;
+  else toRemove.push(ANNOYING_COPY_KEY);
+  chrome.storage.local.remove(toRemove, () =>
+    chrome.storage.local.set(toSet, () => {
+      dirty = false;
+      ads = (cleaned.length ? cleaned : ANNOYING_ADS).map((a) => ({ ...a }));
+      render();
+      setMode(cleaned.length > 0);
+      annoyingLoadCopy(renderCopy);
+      say(
+        cleaned.length
+          ? `${cleaned.length} 件の広告と煽り文句を保存した。ページを再読み込みせよ。`
+          : "広告が空なので、既定の戦国武将に戻した。煽り文句は保存した。"
+      );
+    })
   );
 });
 
 document.getElementById("reset").addEventListener("click", () => {
-  if (!confirm("あなたが作った広告をすべて消して、既定の戦国武将の広告に戻します。よろしいですか？")) return;
-  chrome.storage.local.remove(ANNOYING_ADS_KEY, () => {
+  if (!confirm("あなたが作った広告と煽り文句をすべて消して、既定の戦国武将のものに戻します。よろしいですか？")) return;
+  chrome.storage.local.remove([ANNOYING_ADS_KEY, ANNOYING_COPY_KEY], () => {
     dirty = false;
     ads = ANNOYING_ADS.map((a) => ({ ...a }));
     render();
     setMode(false);
-    say("既定の戦国武将の広告に戻した。");
+    annoyingLoadCopy(renderCopy);
+    say("すべて既定の戦国武将に戻した。");
   });
 });
 
@@ -122,3 +167,4 @@ annoyingLoadAds((loaded, custom) => {
   render();
   setMode(custom);
 });
+annoyingLoadCopy(renderCopy);
