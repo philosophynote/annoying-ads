@@ -3,30 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <title>annoying-ads</title>
-  <style>
-    body { width: 300px; margin: 0; padding: 14px 16px; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
-      background: #1a1a1a; color: #f5f5f5; }
-    h1 { font-size: 16px; margin: 0 0 2px; color: #f5d76e; }
-    p.sub { margin: 0 0 12px; font-size: 11px; color: #aaa; }
-    label { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; cursor: pointer; }
-    label.master { font-weight: 700; border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 4px; }
-    small { color: #999; display: block; font-size: 10px; }
-    button { margin-top: 10px; width: 100%; padding: 6px; border: 1px solid #555; background: #262626; color: #eee;
-      cursor: pointer; font-size: 12px; }
-    #status { font-size: 11px; color: #9acd32; min-height: 1em; margin-top: 6px; }
-    #openOptions { margin-top: 8px; border-color: #b8962e; color: #f5d76e; }
-  </style>
+  <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <h1>天下布邪魔</h1>
-  <p class="sub">鬱陶しいダミー広告を、敢えて。</p>
+  <header>
+    <img src="../icons/icon48.png" alt="" width="28" height="28" />
+    <div>
+      <h1>天下布邪魔</h1>
+      <p class="sub">鬱陶しいダミー広告を、敢えて。</p>
+    </div>
+  </header>
 
-  <label class="master"><input type="checkbox" id="enabled" /> 邪魔をする</label>
-  <div id="options"></div>
+  <label class="master"><span>邪魔をする</span><input type="checkbox" id="enabled" /></label>
+  <p class="section">邪魔の種類</p>
+  <div id="options" class="group"></div>
 
   <button id="toggleHost" type="button">このサイトでは勘弁してやる</button>
-  <div id="status"></div>
-  <button id="openOptions" type="button">⚙ 広告の内容を編集する（設定）</button>
+  <div id="status" role="status"></div>
+  <button id="openOptions" type="button" class="link">広告の内容を編集する（設定） <span aria-hidden="true">›</span></button>
 
   <script src="../src/config.js"></script>
   <script src="popup.js"></script>
