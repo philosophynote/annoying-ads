@@ -510,6 +510,18 @@
     );
   }
 
+  // ───────── 8) 消せない広告（src/traps.js） ─────────
+  function runTraps(firstDelay) {
+    const takeAds = (n) => {
+      let pool = [];
+      return Array.from({ length: n }, () => {
+        if (!pool.length) pool = [...ADS];
+        return pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      });
+    };
+    annoyingRunTraps({ root, takeAds, creative, esc }, cfg, firstDelay);
+  }
+
   function start(stored) {
     cfg = stored;
     if (!cfg.enabled || cfg.disabledHosts.includes(location.hostname)) return;
@@ -525,8 +537,8 @@
     }
     if (cfg.sticky) setTimeout(showSticky, 1500);
     // 消せない広告は、全画面広告が閉じられてから順番に出す
-    if (cfg.interstitial) setTimeout(() => showInterstitial(() => annoyingRunTraps(root, cfg, 4000)), 600);
-    else annoyingRunTraps(root, cfg, 2000);
+    if (cfg.interstitial) setTimeout(() => showInterstitial(() => runTraps(4000)), 600);
+    else runTraps(2000);
     if (cfg.scrollOverlay) armScrollPopup();
     if (cfg.scrollover) armScrollover();
     if (cfg.postitial) armPostitial();

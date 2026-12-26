@@ -39,11 +39,11 @@ const ANNOYING_OPTIONS = [
 // 消せない広告（src/traps.js）。1ページにつき1回ずつ、無作為な順に出る。
 // eslint-disable-next-line no-unused-vars
 const ANNOYING_TRAP_OPTIONS = [
-  { key: "trapCrosses", label: "×だらけ", note: "丹羽長秀。家紋の×に本物の×が1つだけ混ざる" },
-  { key: "trapHide", label: "かくれんぼ", note: "服部半蔵。小さな「close」が風景に隠れている" },
-  { key: "trapBug", label: "バグかも", note: "羽柴秀吉。閉じるボタンが画面の外にある" },
-  { key: "trapMimic", label: "擬態", note: "武田信玄。閉じるボタンに見えるものは全部偽物" },
-  { key: "trapBlock", label: "とおせんぼ", note: "北条氏政。閉じるボタンがなく、付いてくる" },
-  { key: "trapChain", label: "連鎖", note: "毛利元就。閉じても次の広告、最後は偽のストア" },
-  { key: "trapCamo", label: "背景に溶け込む×", note: "上杉謙信。白い背景に白い×" },
+  { key: "trapCrosses", label: "×だらけ", note: "×模様に、本物の×が1つだけ混ざる" },
+  { key: "trapHide", label: "かくれんぼ", note: "水玉模様に小さな「close」が隠れている" },
+  { key: "trapBug", label: "バグかも", note: "閉じるボタンが画面の外にある" },
+  { key: "trapMimic", label: "擬態", note: "閉じるボタンに見えるものは全部偽物" },
+  { key: "trapBlock", label: "とおせんぼ", note: "閉じるボタンがなく、付いてくる" },
+  { key: "trapChain", label: "連鎖", note: "閉じても次の広告。最後は偽のストア" },
+  { key: "trapCamo", label: "背景に溶け込む×", note: "地の色とほぼ同じ色の×" },
 ];
