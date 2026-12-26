@@ -1,4 +1,4 @@
-/* global ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, chrome */
+/* global annoyingRunTraps, ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, chrome */
 // annoying-ads: JIAA「広告フォーマットに関するガイドライン」と
 // Coalition for Better Ads「Better Ads Standards」で避けるべきとされる広告体験を、
 // ダミー広告で敢えて再現する。外部通信は一切しない。
@@ -155,7 +155,8 @@
   }
 
   // ───────── 1) プレスティシャル：5秒間閉じられない。×は小さく、最初は逃げる ─────────
-  function showInterstitial() {
+  // 閉じられたら onClosed を呼ぶ（「コンテンツを見る」で出直したときは、その広告が閉じられるまで待つ）
+  function showInterstitial(onClosed) {
     const ov = el("div", "interstitial");
     const box = creative(pick(ADS), { w: 336, h: 280 });
     const countdown = el("div", "countdown");
@@ -188,13 +189,16 @@
       close.style.top = 8 + Math.random() * 60 + "%";
       close.style.left = 8 + Math.random() * 80 + "%";
     });
-    const dismiss = () => ov.remove();
+    const dismiss = () => {
+      ov.remove();
+      onClosed();
+    };
     close.addEventListener("click", dismiss);
     shame.addEventListener("click", dismiss);
     // 「コンテンツを見る」を押すと…もう1回広告が出る
     vague.addEventListener("click", () => {
       ov.remove();
-      setTimeout(showInterstitial, 300);
+      setTimeout(() => showInterstitial(onClosed), 300);
     });
   }
 
@@ -520,7 +524,9 @@
       injectVideo(paras);
     }
     if (cfg.sticky) setTimeout(showSticky, 1500);
-    if (cfg.interstitial) setTimeout(showInterstitial, 600);
+    // 消せない広告は、全画面広告が閉じられてから順番に出す
+    if (cfg.interstitial) setTimeout(() => showInterstitial(() => annoyingRunTraps(root, cfg, 4000)), 600);
+    else annoyingRunTraps(root, cfg, 2000);
     if (cfg.scrollOverlay) armScrollPopup();
     if (cfg.scrollover) armScrollover();
     if (cfg.postitial) armPostitial();

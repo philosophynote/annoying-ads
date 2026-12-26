@@ -1,7 +1,6 @@
-/* global chrome, ANNOYING_DEFAULTS, ANNOYING_OPTIONS */
+/* global chrome, ANNOYING_DEFAULTS, ANNOYING_OPTIONS, ANNOYING_TRAP_OPTIONS */
 const status = document.getElementById("status");
 const hostBtn = document.getElementById("toggleHost");
-const options = document.getElementById("options");
 
 const say = (msg) => {
   status.textContent = msg;
@@ -24,9 +23,8 @@ function bind(box, key, cfg) {
   box.addEventListener("change", () => chrome.storage.sync.set({ [key]: box.checked }, saved));
 }
 
-chrome.storage.sync.get(ANNOYING_DEFAULTS, async (cfg) => {
-  bind(document.getElementById("enabled"), "enabled", cfg);
-  for (const opt of ANNOYING_OPTIONS) {
+function renderOptions(container, opts, cfg) {
+  for (const opt of opts) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox";
@@ -36,9 +34,15 @@ chrome.storage.sync.get(ANNOYING_DEFAULTS, async (cfg) => {
     note.textContent = opt.note;
     text.appendChild(note);
     label.append(box, text);
-    options.appendChild(label);
+    container.appendChild(label);
     bind(box, opt.key, cfg);
   }
+}
+
+chrome.storage.sync.get(ANNOYING_DEFAULTS, async (cfg) => {
+  bind(document.getElementById("enabled"), "enabled", cfg);
+  renderOptions(document.getElementById("options"), ANNOYING_OPTIONS, cfg);
+  renderOptions(document.getElementById("traps"), ANNOYING_TRAP_OPTIONS, cfg);
 
   const host = await currentHost();
   if (!host) {
