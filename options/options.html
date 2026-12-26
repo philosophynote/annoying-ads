@@ -8,13 +8,17 @@
 <body>
   <header>
     <h1>annoying-ads 設定</h1>
-    <p class="sub">表示するダミー広告と、広告に添える煽り文句を自由に書き換えられます。何も設定しなければ、既定のサンプル広告と煽り文句が流れます。</p>
+    <p class="sub">表示するダミー広告と、広告に添える煽り文句を自由に書き換えられます。元になる広告セットは「サンプル」と「戦国武将」から選べます。</p>
   </header>
+
+  <h2 id="setsTitle">広告セット</h2>
+  <div id="sets" class="sets" role="radiogroup" aria-labelledby="setsTitle"></div>
+  <p class="mode">選んだセットが、すべての種類の広告に出ます。編集した内容はセットごとに保存されるので、切り替えても消えません。</p>
 
   <div class="toolbar">
     <button id="add" type="button" class="primary">＋ 広告を追加</button>
     <button id="save" type="button" class="primary">保存する</button>
-    <button id="reset" type="button" class="danger">すべて既定に戻す</button>
+    <button id="reset" type="button" class="danger">このセットを元に戻す</button>
     <span id="status" role="status"></span>
   </div>
   <h2>広告</h2>
@@ -23,11 +27,11 @@
   <main id="list"></main>
 
   <h2>煽り文句</h2>
-  <p class="mode">広告に添える文言です。1行に1つずつ書くと、その中から無作為に選ばれます。空にして保存すると既定に戻ります。</p>
+  <p class="mode">広告に添える文言です。1行に1つずつ書くと、その中から無作為に選ばれます。空にして保存すると元の文言に戻ります。</p>
   <div id="copy" class="copy"></div>
 
   <p class="note">
-    ※ 広告は 1 件以上必要です。すべて削除して保存すると、既定のサンプル広告に戻ります。煽り文句も、空の種類は既定に戻ります。<br />
+    ※ 広告は 1 件以上必要です。すべて削除して保存すると、選んでいるセットの元の広告に戻ります。煽り文句も、空の種類は元に戻ります。<br />
     ※ 入力した内容はこのブラウザの中（chrome.storage.local）にだけ保存され、外部には送信されません。<br />
     ※ 変更は、ページを再読み込みすると反映されます。
   </p>
@@ -62,12 +66,13 @@
     <section class="card copy-card">
       <div class="copy-head">
         <div><strong class="c-label"></strong><small class="c-note"></small></div>
-        <button type="button" class="c-reset">この種類を既定に戻す</button>
+        <button type="button" class="c-reset">この種類を元に戻す</button>
       </div>
       <textarea rows="4"></textarea>
     </section>
   </template>
 
+  <script src="../src/ads-sengoku.js"></script>
   <script src="../src/ads.js"></script>
   <script src="options.js"></script>
 </body>

@@ -12,6 +12,13 @@ const ANNOYING_DEFAULTS = {
   sound: true,
   postitial: true,
   player: true,
+  trapCrosses: true,
+  trapHide: true,
+  trapBug: true,
+  trapMimic: true,
+  trapBlock: true,
+  trapChain: true,
+  trapCamo: true,
   disabledHosts: [],
 };
 
@@ -27,4 +34,16 @@ const ANNOYING_OPTIONS = [
   { key: "sound", label: "動画広告の音", note: "合成したホーンの音。最初のクリック以降に鳴る" },
   { key: "postitial", label: "離脱時のカウントダウン", note: "リンクを押すと5秒待たされる" },
   { key: "player", label: "動画プレーヤーへの割り込み", note: "32秒の飛ばせないプレロール、ミッドロール、被さる広告" },
+];
+
+// 消せない広告（src/traps.js）。1ページにつき1回ずつ、無作為な順に出る。
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_TRAP_OPTIONS = [
+  { key: "trapCrosses", label: "×だらけ", note: "×模様に、本物の×が1つだけ混ざる" },
+  { key: "trapHide", label: "かくれんぼ", note: "水玉模様に小さな「close」が隠れている" },
+  { key: "trapBug", label: "バグかも", note: "閉じるボタンが画面の外にある" },
+  { key: "trapMimic", label: "擬態", note: "閉じるボタンに見えるものは全部偽物" },
+  { key: "trapBlock", label: "とおせんぼ", note: "閉じるボタンがなく、付いてくる" },
+  { key: "trapChain", label: "連鎖", note: "閉じても次の広告。最後は偽のストア" },
+  { key: "trapCamo", label: "背景に溶け込む×", note: "地の色とほぼ同じ色の×" },
 ];

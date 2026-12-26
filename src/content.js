@@ -1,4 +1,4 @@
-/* global ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, chrome */
+/* global annoyingRunTraps, ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, annoyingLoadSet, chrome */
 // annoying-ads: JIAA「広告フォーマットに関するガイドライン」と
 // Coalition for Better Ads「Better Ads Standards」で避けるべきとされる広告体験を、
 // ダミー広告で敢えて再現する。外部通信は一切しない。
@@ -20,7 +20,7 @@
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let cfg = ANNOYING_DEFAULTS;
-  // 表示する広告。設定画面で編集されていればそれを、無ければ既定のサンプル広告を使う
+  // 表示する広告。設定画面で選んだセット（編集されていればその内容）を使う
   let ADS = ANNOYING_ADS;
 
   // ページのCSSと干渉しないよう Shadow DOM の中に描画する
@@ -155,7 +155,8 @@
   }
 
   // ───────── 1) プレスティシャル：5秒間閉じられない。×は小さく、最初は逃げる ─────────
-  function showInterstitial() {
+  // 閉じられたら onClosed を呼ぶ（「コンテンツを見る」で出直したときは、その広告が閉じられるまで待つ）
+  function showInterstitial(onClosed) {
     const ov = el("div", "interstitial");
     const box = creative(pick(ADS), { w: 336, h: 280 });
     const countdown = el("div", "countdown");
@@ -188,13 +189,16 @@
       close.style.top = 8 + Math.random() * 60 + "%";
       close.style.left = 8 + Math.random() * 80 + "%";
     });
-    const dismiss = () => ov.remove();
+    const dismiss = () => {
+      ov.remove();
+      onClosed();
+    };
     close.addEventListener("click", dismiss);
     shame.addEventListener("click", dismiss);
     // 「コンテンツを見る」を押すと…もう1回広告が出る
     vague.addEventListener("click", () => {
       ov.remove();
-      setTimeout(showInterstitial, 300);
+      setTimeout(() => showInterstitial(onClosed), 300);
     });
   }
 
@@ -506,6 +510,18 @@
     );
   }
 
+  // ───────── 8) 消せない広告（src/traps.js） ─────────
+  function runTraps(firstDelay) {
+    const takeAds = (n) => {
+      let pool = [];
+      return Array.from({ length: n }, () => {
+        if (!pool.length) pool = [...ADS];
+        return pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      });
+    };
+    annoyingRunTraps({ root, takeAds, creative, esc }, cfg, firstDelay);
+  }
+
   function start(stored) {
     cfg = stored;
     if (!cfg.enabled || cfg.disabledHosts.includes(location.hostname)) return;
@@ -520,24 +536,28 @@
       injectVideo(paras);
     }
     if (cfg.sticky) setTimeout(showSticky, 1500);
-    if (cfg.interstitial) setTimeout(showInterstitial, 600);
+    // 消せない広告は、全画面広告が閉じられてから順番に出す
+    if (cfg.interstitial) setTimeout(() => showInterstitial(() => runTraps(4000)), 600);
+    else runTraps(2000);
     if (cfg.scrollOverlay) armScrollPopup();
     if (cfg.scrollover) armScrollover();
     if (cfg.postitial) armPostitial();
     if (cfg.player) armPlayers();
   }
 
-  annoyingLoadAds((ads) => {
-    ADS = ads;
-    annoyingLoadCopy((copy) => {
-      DP = { ...ANNOYING_DARK_PATTERNS, ...copy };
-      try {
-        chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
-      } catch {
-        start(ANNOYING_DEFAULTS);
-      }
-    });
-  });
+  annoyingLoadSet((set) =>
+    annoyingLoadAds(set, (ads) => {
+      ADS = ads;
+      annoyingLoadCopy(set, (copy) => {
+        DP = copy;
+        try {
+          chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
+        } catch {
+          start(ANNOYING_DEFAULTS);
+        }
+      });
+    })
+  );
 
   function STYLE() {
     return `

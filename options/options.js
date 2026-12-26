@@ -1,14 +1,16 @@
-/* global chrome, ANNOYING_ADS, ANNOYING_ADS_KEY, annoyingLoadAds, annoyingNormalizeAd,
-   ANNOYING_DARK_PATTERNS, ANNOYING_COPY_KEY, ANNOYING_COPY_FIELDS, annoyingLoadCopy, annoyingNormalizeLines */
-// 設定画面：広告の追加・編集・削除・並べ替えと、煽り文句の編集。どちらも既定に戻せる
+/* global chrome, ANNOYING_SETS, ANNOYING_SET_KEY, annoyingLoadSet, annoyingLoadAds, annoyingNormalizeAd,
+   ANNOYING_COPY_FIELDS, annoyingLoadCopy, annoyingNormalizeLines */
+// 設定画面：広告セットの切り替え、広告の追加・編集・削除・並べ替えと、煽り文句の編集。どちらも元の内容に戻せる
 const list = document.getElementById("list");
 const tpl = document.getElementById("card");
 const statusEl = document.getElementById("status");
 const modeEl = document.getElementById("mode");
 const copyEl = document.getElementById("copy");
 const copyTpl = document.getElementById("copyField");
+const setsEl = document.getElementById("sets");
 const copyBoxes = {};
 
+let set = ANNOYING_SETS[0]; // いま編集している広告セット
 let ads = [];
 let dirty = false;
 
@@ -22,8 +24,8 @@ const markDirty = () => {
 };
 const setMode = (custom) => {
   modeEl.textContent = custom
-    ? `いま表示しているのは、あなたが作った広告（${ads.length} 件）です。`
-    : `いま表示しているのは、既定のサンプル広告（${ads.length} 件）です。編集して保存すると、あなたの広告に置き換わります。`;
+    ? `いま表示しているのは、「${set.label}」セットを編集した広告（${ads.length} 件）です。`
+    : `いま表示しているのは、「${set.label}」セットの元の広告（${ads.length} 件）です。編集して保存すると、その内容に置き換わります。`;
 };
 
 // <input type="color"> は #rrggbb しか受け付けないので #rgb を広げる
@@ -75,7 +77,7 @@ function render() {
 
 // ───────── 煽り文句 ─────────
 const linesOf = (box) => annoyingNormalizeLines(box.value.split("\n"));
-const sameAsDefault = (key, lines) => lines.join("\n") === ANNOYING_DARK_PATTERNS[key].join("\n");
+const sameAsDefault = (key, lines) => lines.join("\n") === set.copy[key].join("\n");
 
 function renderCopy(copy) {
   copyEl.replaceChildren();
@@ -85,10 +87,10 @@ function renderCopy(copy) {
     card.querySelector(".c-note").textContent = note;
     const box = card.querySelector("textarea");
     box.value = copy[key].join("\n");
-    box.placeholder = ANNOYING_DARK_PATTERNS[key].join("\n");
+    box.placeholder = set.copy[key].join("\n");
     box.addEventListener("input", markDirty);
     card.querySelector(".c-reset").addEventListener("click", () => {
-      box.value = ANNOYING_DARK_PATTERNS[key].join("\n");
+      box.value = set.copy[key].join("\n");
       markDirty();
     });
     copyBoxes[key] = box;
@@ -96,7 +98,7 @@ function renderCopy(copy) {
   }
 }
 
-// 既定と同じ種類・空の種類は保存しない（＝既定に従う）
+// 元と同じ種類・空の種類は保存しない（＝元の文言に従う）
 function collectCopy() {
   const out = {};
   for (const { key } of ANNOYING_COPY_FIELDS) {
@@ -126,35 +128,35 @@ document.getElementById("save").addEventListener("click", () => {
   const copy = collectCopy();
   const toSet = {};
   const toRemove = [];
-  if (cleaned.length) toSet[ANNOYING_ADS_KEY] = cleaned;
-  else toRemove.push(ANNOYING_ADS_KEY);
-  if (Object.keys(copy).length) toSet[ANNOYING_COPY_KEY] = copy;
-  else toRemove.push(ANNOYING_COPY_KEY);
+  if (cleaned.length) toSet[set.adsKey] = cleaned;
+  else toRemove.push(set.adsKey);
+  if (Object.keys(copy).length) toSet[set.copyKey] = copy;
+  else toRemove.push(set.copyKey);
   chrome.storage.local.remove(toRemove, () =>
     chrome.storage.local.set(toSet, () => {
       dirty = false;
-      ads = (cleaned.length ? cleaned : ANNOYING_ADS).map((a) => ({ ...a }));
+      ads = (cleaned.length ? cleaned : set.ads).map((a) => ({ ...a }));
       render();
       setMode(cleaned.length > 0);
-      annoyingLoadCopy(renderCopy);
+      annoyingLoadCopy(set, renderCopy);
       say(
         cleaned.length
           ? `${cleaned.length} 件の広告と煽り文句を保存しました。ページを再読み込みすると反映されます。`
-          : "広告が空なので、既定のサンプル広告に戻しました。煽り文句は保存しました。"
+          : "広告が空なので、セットの元の広告に戻しました。煽り文句は保存しました。"
       );
     })
   );
 });
 
 document.getElementById("reset").addEventListener("click", () => {
-  if (!confirm("あなたが作った広告と煽り文句をすべて消して、既定の内容に戻します。よろしいですか？")) return;
-  chrome.storage.local.remove([ANNOYING_ADS_KEY, ANNOYING_COPY_KEY], () => {
+  if (!confirm(`「${set.label}」セットで編集した広告と煽り文句をすべて消して、元の内容に戻します。よろしいですか？`)) return;
+  chrome.storage.local.remove([set.adsKey, set.copyKey], () => {
     dirty = false;
-    ads = ANNOYING_ADS.map((a) => ({ ...a }));
+    ads = set.ads.map((a) => ({ ...a }));
     render();
     setMode(false);
-    annoyingLoadCopy(renderCopy);
-    say("すべて既定の内容に戻しました。");
+    annoyingLoadCopy(set, renderCopy);
+    say(`「${set.label}」セットを元の内容に戻しました。`);
   });
 });
 
@@ -162,9 +164,39 @@ window.addEventListener("beforeunload", (e) => {
   if (dirty) e.preventDefault();
 });
 
-annoyingLoadAds((loaded, custom) => {
-  ads = loaded.map((a) => ({ ...a }));
-  render();
-  setMode(custom);
-});
-annoyingLoadCopy(renderCopy);
+// ───────── 広告セットの切り替え ─────────
+function showSet(next, onReady) {
+  set = next;
+  for (const input of setsEl.querySelectorAll("input")) input.checked = input.value === set.key;
+  annoyingLoadAds(set, (loaded, custom) => {
+    ads = loaded.map((a) => ({ ...a }));
+    render();
+    setMode(custom);
+    annoyingLoadCopy(set, (copy) => {
+      renderCopy(copy);
+      dirty = false;
+      if (onReady) onReady();
+    });
+  });
+}
+
+for (const s of ANNOYING_SETS) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = "set";
+  input.value = s.key;
+  input.addEventListener("change", () => {
+    if (dirty && !confirm("保存していない変更があります。保存せずにセットを切り替えますか？")) {
+      for (const other of setsEl.querySelectorAll("input")) other.checked = other.value === set.key;
+      return;
+    }
+    chrome.storage.local.set({ [ANNOYING_SET_KEY]: s.key }, () =>
+      showSet(s, () => say(`「${s.label}」に切り替えました。ページを再読み込みすると反映されます。`))
+    );
+  });
+  label.append(input, s.label);
+  setsEl.appendChild(label);
+}
+
+annoyingLoadSet((loaded) => showSet(loaded));
