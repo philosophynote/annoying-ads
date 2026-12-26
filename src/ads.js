@@ -1,3 +1,5 @@
+/* global ANNOYING_ADS_SENGOKU, ANNOYING_DARK_PATTERNS_SENGOKU, chrome */
+// 広告セット「サンプル」（既定）と、広告の保存・読み込み。
 // ダミー広告のクリエイティブ集。すべて架空の商品・サービス。
 // 実在の広告ネットワーク・画像・計測タグは一切使わない。
 // eslint-disable-next-line no-unused-vars
@@ -183,10 +185,43 @@ const ANNOYING_DARK_PATTERNS = {
 };
 
 // ───────── 広告の保存と読み込み（設定画面と content script で共用） ─────────
-// 利用者が設定画面で編集した広告は chrome.storage.local の customAds に入る。
-// 未設定（null）か空なら、上のサンプル広告を既定として使う。
+// 広告セット。先頭が既定。どれを使うかは chrome.storage.local の adSet に入る。
+// 利用者が設定画面で編集した広告と煽り文句は、セットごとに adsKey / copyKey に入る。
+// 未設定（null）か空なら、そのセットの元の内容を使う。
 // eslint-disable-next-line no-unused-vars
-const ANNOYING_ADS_KEY = "customAds";
+const ANNOYING_SETS = [
+  {
+    key: "sample",
+    label: "サンプル",
+    ads: ANNOYING_ADS,
+    copy: ANNOYING_DARK_PATTERNS,
+    adsKey: "customAds",
+    copyKey: "customCopy",
+  },
+  {
+    key: "sengoku",
+    label: "戦国武将",
+    ads: ANNOYING_ADS_SENGOKU,
+    copy: ANNOYING_DARK_PATTERNS_SENGOKU,
+    adsKey: "customAdsSengoku",
+    copyKey: "customCopySengoku",
+  },
+];
+
+// eslint-disable-next-line no-unused-vars
+const ANNOYING_SET_KEY = "adSet";
+
+// 選ばれている広告セットを返す。未設定や不明な値なら既定。
+// eslint-disable-next-line no-unused-vars
+function annoyingLoadSet(callback) {
+  try {
+    chrome.storage.local.get({ [ANNOYING_SET_KEY]: null }, (got) =>
+      callback(ANNOYING_SETS.find((s) => s.key === got[ANNOYING_SET_KEY]) || ANNOYING_SETS[0])
+    );
+  } catch {
+    callback(ANNOYING_SETS[0]);
+  }
+}
 
 // eslint-disable-next-line no-unused-vars
 const ANNOYING_AD_LIMITS = { sponsor: 30, title: 60, body: 120, cta: 20 };
@@ -206,14 +241,14 @@ function annoyingNormalizeAd(ad) {
   return out;
 }
 
-// 保存済みの広告を読み、無ければ既定を返す。
+// セットの保存済みの広告を読み、無ければ元の広告を返す。
 // eslint-disable-next-line no-unused-vars
-function annoyingLoadAds(callback) {
-  const fallback = () => callback(ANNOYING_ADS, false);
+function annoyingLoadAds(set, callback) {
+  const fallback = () => callback(set.ads, false);
   try {
-    chrome.storage.local.get({ [ANNOYING_ADS_KEY]: null }, (got) => {
-      const list = Array.isArray(got[ANNOYING_ADS_KEY])
-        ? got[ANNOYING_ADS_KEY].map(annoyingNormalizeAd).filter(Boolean)
+    chrome.storage.local.get({ [set.adsKey]: null }, (got) => {
+      const list = Array.isArray(got[set.adsKey])
+        ? got[set.adsKey].map(annoyingNormalizeAd).filter(Boolean)
         : [];
       if (list.length) callback(list, true);
       else fallback();
@@ -224,11 +259,8 @@ function annoyingLoadAds(callback) {
 }
 
 // ───────── 煽り文句（ダークパターン）の保存と読み込み ─────────
-// 設定画面で編集した文言は chrome.storage.local の customCopy に、種類ごとの配列で入る。
-// 種類ごとに、未設定か空なら上の ANNOYING_DARK_PATTERNS を既定として使う。
-// eslint-disable-next-line no-unused-vars
-const ANNOYING_COPY_KEY = "customCopy";
-
+// 設定画面で編集した文言は、セットの copyKey に、種類ごとの配列で入る。
+// 種類ごとに、未設定か空ならそのセットの元の文言を使う。
 // eslint-disable-next-line no-unused-vars
 const ANNOYING_COPY_FIELDS = [
   { key: "scarcity", label: "偽の希少性", note: "広告の中に出る「残りわずか」の類" },
@@ -249,19 +281,19 @@ function annoyingNormalizeLines(lines) {
 
 // 保存済みの煽り文句を読み、種類ごとに既定で補って返す。2つ目の引数は、既定と違う種類の一覧。
 // eslint-disable-next-line no-unused-vars
-function annoyingLoadCopy(callback) {
+function annoyingLoadCopy(set, callback) {
   const merge = (saved) => {
     const out = {};
     const custom = [];
     for (const { key } of ANNOYING_COPY_FIELDS) {
       const lines = annoyingNormalizeLines(saved && saved[key]);
-      out[key] = lines.length ? lines : ANNOYING_DARK_PATTERNS[key];
+      out[key] = lines.length ? lines : set.copy[key];
       if (lines.length) custom.push(key);
     }
     callback(out, custom);
   };
   try {
-    chrome.storage.local.get({ [ANNOYING_COPY_KEY]: null }, (got) => merge(got[ANNOYING_COPY_KEY]));
+    chrome.storage.local.get({ [set.copyKey]: null }, (got) => merge(got[set.copyKey]));
   } catch {
     merge(null);
   }

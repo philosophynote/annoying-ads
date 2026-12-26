@@ -1,4 +1,4 @@
-/* global annoyingRunTraps, ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, chrome */
+/* global annoyingRunTraps, ANNOYING_ADS, ANNOYING_DARK_PATTERNS, ANNOYING_DEFAULTS, annoyingLoadAds, annoyingLoadCopy, annoyingLoadSet, chrome */
 // annoying-ads: JIAA「広告フォーマットに関するガイドライン」と
 // Coalition for Better Ads「Better Ads Standards」で避けるべきとされる広告体験を、
 // ダミー広告で敢えて再現する。外部通信は一切しない。
@@ -20,7 +20,7 @@
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let cfg = ANNOYING_DEFAULTS;
-  // 表示する広告。設定画面で編集されていればそれを、無ければ既定のサンプル広告を使う
+  // 表示する広告。設定画面で選んだセット（編集されていればその内容）を使う
   let ADS = ANNOYING_ADS;
 
   // ページのCSSと干渉しないよう Shadow DOM の中に描画する
@@ -545,17 +545,19 @@
     if (cfg.player) armPlayers();
   }
 
-  annoyingLoadAds((ads) => {
-    ADS = ads;
-    annoyingLoadCopy((copy) => {
-      DP = { ...ANNOYING_DARK_PATTERNS, ...copy };
-      try {
-        chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
-      } catch {
-        start(ANNOYING_DEFAULTS);
-      }
-    });
-  });
+  annoyingLoadSet((set) =>
+    annoyingLoadAds(set, (ads) => {
+      ADS = ads;
+      annoyingLoadCopy(set, (copy) => {
+        DP = copy;
+        try {
+          chrome.storage.sync.get(ANNOYING_DEFAULTS, start);
+        } catch {
+          start(ANNOYING_DEFAULTS);
+        }
+      });
+    })
+  );
 
   function STYLE() {
     return `
